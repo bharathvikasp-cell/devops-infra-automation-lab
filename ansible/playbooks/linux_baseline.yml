@@ -1,0 +1,49 @@
+---
+- name: Apply Linux baseline configuration
+  hosts: linux_servers
+  become: true
+  vars:
+    baseline_packages:
+      - curl
+      - git
+      - jq
+      - unzip
+    managed_directories:
+      - /opt/company
+      - /var/log/company
+  tasks:
+    - name: Install baseline packages
+      ansible.builtin.package:
+        name: "{{ baseline_packages }}"
+        state: present
+
+    - name: Create managed application directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop: "{{ managed_directories }}"
+
+    - name: Configure SSH password authentication setting
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "^PasswordAuthentication"
+        line: "PasswordAuthentication no"
+        backup: true
+      notify: Restart ssh
+
+    - name: Add operational readiness marker
+      ansible.builtin.copy:
+        dest: /opt/company/readiness.txt
+        content: "baseline-applied=true\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+  handlers:
+    - name: Restart ssh
+      ansible.builtin.service:
+        name: sshd
+        state: restarted

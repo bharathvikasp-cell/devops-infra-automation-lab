@@ -1,0 +1,48 @@
+---
+- name: Deploy sample application service
+  hosts: linux_servers
+  become: true
+  vars:
+    app_name: sample-api
+    app_port: 8000
+  tasks:
+    - name: Create application directory
+      ansible.builtin.file:
+        path: "/opt/{{ app_name }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write environment file
+      ansible.builtin.copy:
+        dest: "/opt/{{ app_name }}/.env"
+        content: |
+          APP_NAME={{ app_name }}
+          APP_PORT={{ app_port }}
+          ENVIRONMENT=dev
+        owner: root
+        group: root
+        mode: "0640"
+
+    - name: Render systemd service unit
+      ansible.builtin.template:
+        src: sample-api.service.j2
+        dest: "/etc/systemd/system/{{ app_name }}.service"
+        owner: root
+        group: root
+        mode: "0644"
+      notify:
+        - Reload systemd
+        - Restart sample app
+
+  handlers:
+    - name: Reload systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Restart sample app
+      ansible.builtin.systemd:
+        name: "{{ app_name }}"
+        state: restarted
+        enabled: true

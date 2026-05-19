@@ -1,0 +1,13 @@
+[Unit]
+Description={{ app_name }} service
+After=network.target
+
+[Service]
+EnvironmentFile=/opt/{{ app_name }}/.env
+WorkingDirectory=/opt/{{ app_name }}
+ExecStart=/usr/bin/python3 -m http.server {{ app_port }}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

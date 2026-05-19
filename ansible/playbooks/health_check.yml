@@ -1,0 +1,18 @@
+---
+- name: Validate service readiness
+  hosts: linux_servers
+  gather_facts: false
+  vars:
+    health_url: "http://localhost:8000/health"
+  tasks:
+    - name: Check health endpoint
+      ansible.builtin.uri:
+        url: "{{ health_url }}"
+        method: GET
+        status_code: 200
+        timeout: 5
+      register: health_result
+
+    - name: Print health response
+      ansible.builtin.debug:
+        var: health_result.status
